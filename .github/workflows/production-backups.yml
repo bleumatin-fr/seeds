@@ -14,28 +14,28 @@ jobs:
         username: ${{ secrets.PRODUCTION_SERVER_USERNAME }}
         key: ${{ secrets.PRODUCTION_SERVER_KEY }}
         script: |
+          set -eu
           datetime=$(date +"%Y-%m-%dT%H:%M:%S")
 
           cd /seeds
 
-          mkdir -p ./backups/$datetime
+          mkdir -p "./backups/$datetime"
 
           docker compose \
             exec seeds_mongo \
             mongodump "${{ secrets.PRODUCTION_MONGODB_URI }}" --archive=/db.mongodump
 
           docker compose \
-            cp seeds_mongo:/db.mongodump ./backups/$datetime/
+            cp seeds_mongo:/db.mongodump "./backups/$datetime/"
 
-          tar -czf ./backups/$datetime/spreadsheets.tar.gz spreadsheets
+          tar -czf "./backups/$datetime/spreadsheets.tar.gz" spreadsheets
 
-          AWS_ACCESS_KEY_ID=${{ secrets.PRODUCTION_AWS_ACCESS_KEY }} \
-          AWS_SECRET_ACCESS_KEY=${{ secrets.PRODUCTION_AWS_SECRET_KEY }} \
-          aws s3 cp \
-            ./backups/$datetime \
-            ${{ secrets.PRODUCTION_BACKUP_REPOSITORY }}$datetime --recursive
+          rclone copy \
+            --config /home/ubuntu/.config/rclone/rclone.conf \
+            "./backups/$datetime" \
+            "seeds:default/production/$datetime"
 
-          rm -R ./backups/$datetime
+          rm -R "./backups/$datetime"
     - name: Failure notification
       if: ${{ failure() }}
       uses: Ilshidur/action-discord@master
