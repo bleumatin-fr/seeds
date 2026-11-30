@@ -1,12 +1,13 @@
 name: Staging deployment
 
-on:  
-  push:
-    branches:
-      - main
+# Suspended until a replacement staging deployment is put in place.
+# Pushes to main do not build an image or restart the staging stack.
+on:
+  workflow_dispatch:
 
 jobs:
   deployment:
+    if: false
     runs-on: ubuntu-latest
     steps:
 
