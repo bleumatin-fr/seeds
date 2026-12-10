@@ -19,6 +19,9 @@ jobs:
 
           cd /seeds
 
+          # Always remove the local copy, even if a step fails
+          trap 'rm -rf "./backups/$datetime"' EXIT
+
           mkdir -p "./backups/$datetime"
 
           docker compose \
@@ -35,7 +38,11 @@ jobs:
             "./backups/$datetime" \
             "seeds:default/production/$datetime"
 
-          rm -R "./backups/$datetime"
+          # Only reached after a successful upload: keep 30 days of backups
+          rclone delete \
+            --config /home/ubuntu/.config/rclone/rclone.conf \
+            --min-age 30d \
+            "seeds:default/production"
     - name: Failure notification
       if: ${{ failure() }}
       uses: Ilshidur/action-discord@master
